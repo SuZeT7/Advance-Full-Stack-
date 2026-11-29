@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class CourseController extends Controller
 {
@@ -19,9 +20,13 @@ class CourseController extends Controller
         ];
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $courses = Course::latest()->get();
+        // Admins see every course; users see only their own
+        $courses = $request->user()->role === 'admin'
+            ? Course::with('user')->latest()->get()
+            : $request->user()->courses()->with('user')->latest()->get();
+
         return view('courses.index', compact('courses'));
     }
 
@@ -35,32 +40,44 @@ class CourseController extends Controller
         $data = $request->validate($this->rules());
         $data['is_active'] = $request->boolean('is_active');
 
-        Course::create($data);
+        // user_id is never taken from the browser: the relationship sets it
+        $request->user()->courses()->create($data);
+
         return redirect()->route('courses.index')->with('success', 'Course created!');
     }
 
     public function show(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         return view('courses.show', compact('course'));
     }
 
     public function edit(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         return view('courses.edit', compact('course'));
     }
 
     public function update(Request $request, Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         $data = $request->validate($this->rules());
         $data['is_active'] = $request->boolean('is_active');
 
         $course->update($data);
+
         return redirect()->route('courses.index')->with('success', 'Course updated!');
     }
 
     public function destroy(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         $course->delete();
+
         return redirect()->route('courses.index')->with('success', 'Course deleted!');
     }
 }
