@@ -13,13 +13,16 @@ Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register']);
 
-    
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
 });
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // Must be placed BEFORE the resource routes
+    Route::get('/courses/search', [CourseController::class, 'search'])->name('courses.search');
+    Route::get('/students/data', [StudentController::class, 'data'])->name('students.data');
 
     Route::resource('students', StudentController::class);
     Route::resource('courses', CourseController::class);
